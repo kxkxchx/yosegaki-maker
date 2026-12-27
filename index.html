@@ -86,7 +86,7 @@ button:disabled { opacity: .38; cursor: default; }
 .grid i { position: absolute; left: 6px; top: 3px; font: 600 12px/1.4 system-ui; color: var(--sub); }
 .grid em { position: absolute; right: 4px; bottom: 4px; background: var(--cap); border-radius: 4px; padding: 0 5px; font: 700 11px/1.6 system-ui; }
 .pane-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; gap: 10px; padding: 10px 0; background: var(--panel); }
-.pane-foot button, .pane-foot .btn { flex: 1; min-height: 50px; }
+.pane-foot button, .pane-foot .btn { padding: 0 8px; flex: 1; min-height: 50px; }
 
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .tools button { padding: 0 6px; font-size: 14px; }
@@ -186,14 +186,16 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
       <header class="pane-head"><h1>よせがきメーカー</h1><span id="count"></span></header>
       <div id="empty" class="empty">
         <p class="lead">みんなの絵を集めて、制作用紙に並べます。</p>
-        <p>写真・画像・PDFをまとめて選べます。絵は自動で白黒にして、まわりの余白を切り取ります。</p>
-        <label class="btn primary pick">絵をえらぶ<input type="file" class="file-add" accept="image/*,application/pdf,.pdf" multiple></label>
+        <p>絵をその場で撮影するか、写真・画像・PDFをまとめて選びます。絵は自動で白黒にして、まわりの余白を切り取ります。</p>
+        <label class="btn primary pick">写真をとる<input type="file" class="file-add" accept="image/*" capture="environment"></label>
+        <label class="btn pick">写真・ファイルからえらぶ<input type="file" class="file-add" accept="image/*,application/pdf,.pdf" multiple></label>
         <p class="note">絵はこの端末の中だけで処理します。外部には送信しません。</p>
       </div>
       <p id="gridNote" class="note" hidden>絵をタップすると、切り取り・回転・消しゴム・差し替えができます。</p>
       <div id="grid" class="grid"></div>
       <div class="pane-foot" id="picsFoot" hidden>
-        <label class="btn pick">絵を追加<input type="file" class="file-add" accept="image/*,application/pdf,.pdf" multiple></label>
+        <label class="btn pick">写真をとる<input type="file" class="file-add" accept="image/*" capture="environment"></label>
+        <label class="btn pick">えらぶ<input type="file" class="file-add" accept="image/*,application/pdf,.pdf" multiple></label>
         <button class="primary" data-go="layout">ならべる</button>
       </div>
       <button id="reset" class="link" hidden>すべて消して新しく始める</button>
