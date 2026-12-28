@@ -85,6 +85,12 @@ button:disabled { opacity: .38; cursor: default; }
 .grid canvas { max-width: 100%; max-height: 100%; }
 .grid i { position: absolute; left: 6px; top: 3px; font: 600 12px/1.4 system-ui; color: var(--sub); }
 .grid em { position: absolute; right: 4px; bottom: 4px; background: var(--cap); border-radius: 4px; padding: 0 5px; font: 700 11px/1.6 system-ui; }
+.grid .grp { right: auto; left: 4px; background: var(--mat); color: #fff; }
+.grid.sorting button { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; border-style: dashed; border-color: #87918d; }
+.grid.sorting [aria-pressed="true"] { border: 2px solid #2f7de1; box-shadow: 0 0 0 2px #2f7de1; }
+.grid .drag { z-index: 2; pointer-events: none; opacity: .85; box-shadow: 0 6px 16px rgb(0 0 0 / .3); }
+.grid .over { background: var(--cap); }
+#gridHead .link, #presetBox h2 { flex: none; }
 .pane-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; gap: 10px; padding: 10px 0; background: var(--panel); }
 .pane-foot button, .pane-foot .btn { padding: 0 8px; flex: 1; min-height: 50px; }
 
@@ -96,6 +102,16 @@ button:disabled { opacity: .38; cursor: default; }
 .presets canvas { width: 100%; aspect-ratio: 287 / 99.4; border: 1px solid var(--ink); }
 .presets span { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
 .presets em { background: var(--cap); font-style: normal; border-radius: 4px; padding: 0 6px; font-size: 12px; }
+
+.card { flex: 0 0 212px; display: flex; flex-direction: column; } .card > button:first-child { flex: none; }
+.card .link { flex: none; align-self: flex-end; flex-direction: row; border: 0; min-height: 36px; }
+#presetBox .between { flex-wrap: wrap; } #presetBox .between > button { flex: none; } #presetBox { display: flex; flex-direction: column; gap: 8px; } #presetBox .presets { margin-block: 0; }
+#pickBox { display: flex; flex-direction: column; gap: 14px; } #pickText { font-size: 19px; }
+#objPart { margin-top: 8px; }
+summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font: 700 17px/1.3 var(--round); cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); margin: 0 4px 0 2px; }
+[open] > summary::before { transform: rotate(45deg); }
 
 .switch { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .switch input { width: 22px; height: 22px; accent-color: var(--mat); flex: none; }
@@ -143,7 +159,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
 .sheet { width: min(440px, calc(100vw - 24px)); border-radius: 14px; padding: 18px; background: var(--panel); max-height: 92dvh; overflow-y: auto; }
 .sheet[open], .sheet form { display: flex; flex-direction: column; gap: 12px; }
 .sheet .row button { padding: 0 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { font-size: 13px; padding: 0 10px; border-color: #87918d; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips [aria-pressed="true"] { background: var(--cap); border-color: var(--ink) !important; } .chips button { font-size: 13px; padding: 0 10px; border-color: #87918d; }
 #resPreview { width: 100%; border: 1px solid var(--line); }
 #toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; width: max-content; max-width: calc(100vw - 32px); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #toast.on { opacity: 1; }
@@ -155,7 +171,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
   #panel { flex: 0 0 clamp(250px, 32vw, 360px); }
   [data-tab="pics"] #panel { flex: 1; }
   .presets { flex-direction: column; overflow: visible; margin: 10px 0; padding: 0; }
-  .presets button { flex: none; }
+  .presets button, .card { flex: none; }
   nav button { min-height: 48px; }
   #editor[open] { display: grid; grid-template: auto auto 1fr / 1fr 330px; }
   #editor header { grid-column: 1 / -1; }
@@ -192,7 +208,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
         <a class="btn howto" href="howto.html">使い方を動画で見る（55秒）</a>
         <p class="note">絵はこの端末の中だけで処理します。外部には送信しません。</p>
       </div>
-      <p id="gridNote" class="note" hidden>絵をタップすると、切り取り・回転・消しゴム・差し替えができます。</p>
+      <div id="gridHead" class="row between" hidden><p id="gridNote" class="note"></p><button id="sort" class="link"></button></div>
       <div id="grid" class="grid"></div>
       <div class="pane-foot" id="picsFoot" hidden>
         <label class="btn pick">写真をとる<input type="file" class="file-add" accept="image/*" capture="environment"></label>
@@ -210,12 +226,22 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
           <button data-obj="smaller">小さく</button><button data-obj="bigger">大きく</button>
           <button data-obj="ccw">左に回す</button><button data-obj="cw">右に回す</button>
           <button data-obj="straight">まっすぐ</button><button data-obj="edit" id="objEdit"></button>
+          <button data-obj="erase">消しゴム</button><button data-obj="copy">複製</button>
+          <button data-obj="swap">場所を交換</button><button data-obj="group"></button>
+          <button data-obj="ungroup">組をとく</button><button data-obj="delete" class="danger">消す</button>
         </div>
+        <p id="objPart" class="note"></p>
       </div>
+      <div id="pickBox" hidden><p id="pickText" class="lead"></p><button id="pickCancel">やめる</button></div>
       <div id="presetBox">
-        <div class="row between"><h2>おすすめの配置</h2><button id="shuffle" class="link">順番を入れかえる</button></div>
-        <div id="presets" class="presets"></div>
         <p class="note">絵をタップして選び、指で動かします。2本指で大きさと向きを変えられます。</p>
+        <div class="row between"><h2>自分の配置</h2><button id="saveLayout">いまの配置を保存</button></div>
+        <div id="mine" class="presets"></div>
+        <p class="note">いくつでも残せます。手で動かした配置は、おすすめを選んでも自動でここに残ります。</p>
+        <details id="recommend"><summary>おすすめの配置から選ぶ</summary>
+          <div id="presets" class="presets"></div>
+          <button id="shuffle" class="link">順番をまぜる</button>
+        </details>
         <label class="switch"><input type="checkbox" id="useBack"><span>マグ裏の丸枠も使う<small>お店の有料オプションです</small></span></label>
       </div>
     </div>
@@ -253,10 +279,12 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
   <div class="seg" role="group"><button data-view="crop">切り取り</button><button data-view="erase">消しゴム</button><button data-view="result">仕上がり</button></div>
   <div id="edView"><canvas id="edCanvas"></canvas></div>
   <div class="ed-controls">
+    <div id="edParts" class="chips" role="group" aria-label="切り取る場所" hidden></div>
     <div data-ed="crop">
       <label>傾き<input type="range" id="edTilt" min="-20" max="20" step="0.5"></label>
       <div class="row"><button data-turn="3">左に90度</button><button data-turn="1">右に90度</button><button id="edWhole">全体に戻す</button></div>
-      <button id="edSplit">この範囲を別の絵として追加</button>
+      <div class="row"><button id="edAdd">もう1か所切り取る</button><button id="edDrop" class="danger" hidden>この枠をなくす</button></div>
+      <label class="switch" id="edJoinRow" hidden><input type="checkbox" id="edJoin" checked><span>切り取ったものを1組にする<small>顔と名前などを、いっしょに動かせます</small></span></label>
     </div>
     <div data-ed="erase">
       <div class="seg"><button data-erase="brush" aria-pressed="true">なぞって消す</button><button data-erase="lasso" aria-pressed="false">囲んで消す</button></div>
@@ -270,7 +298,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
       <label class="switch"><input type="checkbox" id="edEdge"><span>端につながる影や線を消す</span></label>
       <label class="switch"><input type="checkbox" id="edHero"><span>主役として真ん中に大きく置く<small>先生などに使います</small></span></label>
     </div>
-    <div class="row ed-foot"><label class="btn pick">画像を差し替える<input type="file" id="fileSwap" accept="image/*,application/pdf,.pdf"></label><button id="edDelete" class="danger">この絵を消す</button></div>
+    <div class="row ed-foot"><label class="btn pick">差し替え<input type="file" id="fileSwap" accept="image/*,application/pdf,.pdf"></label><button id="edDup">複製</button><button id="edDelete" class="danger">絵を消す</button></div>
   </div>
 </dialog>
 
@@ -280,6 +308,13 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--mat); margin:
     <div class="chips" id="txChips"></div>
     <label class="field">書体<select id="txFont"><option value="round">丸ゴシック</option><option value="gothic">太ゴシック</option><option value="mincho">明朝</option></select></label>
     <div class="row"><button value="delete" id="txDelete" class="danger">消す</button><button value="cancel">やめる</button><button value="ok" class="primary">決定</button></div>
+  </form>
+</dialog>
+
+<dialog id="nameDlg" class="sheet" aria-label="配置を保存">
+  <form method="dialog">
+    <label class="field">配置の名前<input id="nameValue" maxlength="20" autocomplete="off"></label>
+    <div class="row"><button value="cancel" type="button" id="nameCancel">やめる</button><button value="ok" class="primary">保存</button></div>
   </form>
 </dialog>
 
@@ -376,10 +411,12 @@ const MASK_MAX = 1600, SOURCE_MAX = 2600, PREVIEW_MAX = 560;
 
 /* ===== 状態 ===== */
 const state = {
-  objs: [],   // {id, kind:'img'|'text', asset, crop, rot, tilt, erase, th, thick, edge, hero, text, font, p:{x,y,w,r,zone}|null}
+  objs: [],   // {id, kind:'img'|'text', asset, crop, rot, tilt, erase, th, thick, edge, hero, text, font, group, p:{x,y,w,r,zone}|null}
   info: { o1: '', o2: '', o3: '', school: '', customer: '' },
   useBack: false, preset: null, seed: 1,
   manual: false,   // プリセット適用後に手で動かしたか
+  layouts: [],     // 名前を付けて残した配置 {id, name, data}
+  autos: [],       // おすすめなどで置き換わる直前の、手で動かした配置 {id, at, data}
 };
 const masks = new Map();   // id -> {w, h, bits, hull, ink, view}
 let selected = null, tab = 'pics';
@@ -387,6 +424,12 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const imgs = () => state.objs.filter((o) => o.kind === 'img');
 const texts = () => state.objs.filter((o) => o.kind === 'text');
 const byId = (id) => state.objs.find((o) => o.id === id);
+/* いっしょに動かすもの。1組でなければ自分だけを返す */
+const unitOf = (o) => o.group ? state.objs.filter((q) => q.group === o.group) : [o];
+function unitsOf(list) {
+  const seen = new Set();
+  return list.flatMap((o) => { if (seen.has(o)) return []; const u = unitOf(o); u.forEach((q) => seen.add(q)); return [u]; });
+}
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 let toastTimer;
@@ -439,7 +482,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveN
 const undoStack = [], redoStack = [];
 const snap = () => JSON.stringify({
   preset: state.preset, seed: state.seed, useBack: state.useBack, manual: state.manual,
-  order: state.objs.map((o) => o.kind === 'text' ? { ...o } : { id: o.id, kind: 'img', p: o.p }),
+  order: state.objs.map((o) => o.kind === 'text' ? { ...o } : { id: o.id, kind: 'img', group: o.group, p: o.p }),
 });
 function record(before) {
   if (before === snap()) return;
@@ -447,19 +490,24 @@ function record(before) {
   redoStack.length = 0; changed();
 }
 const change = (fn) => { const b = snap(); fn(); record(b); };
-function restore(json) {
+/* fresh を指定すると、記録した後に足した絵は空いている場所に置き直す */
+function loadSnap(json, fresh) {
   const s = JSON.parse(json);
   const cur = new Map(imgs().map((o) => [o.id, o]));
-  const next = [];
-  for (const e of s.order) {
-    if (e.kind === 'text') { next.push(e); makeTextMask(e); }
-    else if (cur.has(e.id)) { const o = cur.get(e.id); o.p = e.p; next.push(o); cur.delete(e.id); }
-  }
-  next.push(...cur.values());
-  Object.assign(state, { objs: next, preset: s.preset, seed: s.seed, useBack: s.useBack, manual: s.manual });
+  const next = s.order.flatMap((e) => {
+    if (e.kind === 'text') { makeTextMask(e); return [[e, e]]; }
+    const o = cur.get(e.id); cur.delete(e.id); return o ? [[o, e]] : [];
+  });
+  const extra = [...cur.values()];
+  // 記録した後に切り取った名前などが、元の絵の組から外れないようにする
+  const later = new Set(extra.map((o) => o.group).filter(Boolean));
+  for (const [o, e] of next) { o.p = e.p; if (!later.has(o.group)) o.group = e.group; }
+  if (fresh) for (const o of extra) o.p = null;
+  Object.assign(state, { objs: [...next.map(([o]) => o), ...extra], preset: s.preset, seed: s.seed, useBack: s.useBack, manual: s.manual });
   if (!byId(selected)) selected = null;
-  placeNew(); changed();
+  placeNew();
 }
+const restore = (json) => { pick = null; loadSnap(json); changed(); };
 $('#undo').onclick = () => { if (undoStack.length) { redoStack.push(snap()); restore(undoStack.pop()); } };
 $('#redo').onclick = () => { if (redoStack.length) { undoStack.push(snap()); restore(redoStack.pop()); } };
 
@@ -706,13 +754,21 @@ function setMask(id, m) {
   } else m.view = full;
   masks.set(id, m);
 }
-async function buildMask(o, im) {
+async function makeMask(o, im) {
   im ||= await assetImage(o.asset);
-  const pre = prepare(im, o, MASK_MAX), m = binarize(pre, o, erasedArea(im, o, pre));
-  if (!m) return false;
-  await put('masks', o.id, { w: m.w, h: m.h, bits: m.bits, hull: m.hull, ink: m.ink });
-  setMask(o.id, m);
-  return true;
+  const pre = prepare(im, o, MASK_MAX), m = binarize(pre, o, erasedArea(im, o, pre)), g = geom(im, o);
+  // 元の写真での位置と大きさ。同じ写真から切り取った顔と名前の並びを決めるのに使う
+  if (m) m.src = { x: o.crop.x * g.w + (m.x + m.w / 2) / pre.k, y: o.crop.y * g.h + (m.y + m.h / 2) / pre.k, w: m.w / pre.k };
+  return m;
+}
+async function keepMask(id, m) {
+  await put('masks', id, { w: m.w, h: m.h, bits: m.bits, hull: m.hull, ink: m.ink, src: m.src });
+  if (!m.view) setMask(id, m); else masks.set(id, m);
+}
+async function buildMask(o, im) {
+  const m = await makeMask(o, im);
+  if (m) await keepMask(o.id, m);
+  return !!m;
 }
 /* 端が広く黒い写真（机や紙の外の影）だけ、端の除去を初期値で有効にする */
 function looksShadowed(im) {
@@ -788,29 +844,79 @@ const box = (pts) => {
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 };
-/* 絵が印刷枠からはみ出さないように位置と大きさを直す */
-function constrain(o, p) {
-  if (p.zone === 'back') {
+/* 絵が印刷枠からはみ出さないように位置と大きさを直す。ps は [絵, 位置] の並びで、1組はまとめて動かす */
+function constrain(ps) {
+  const all = () => ps.flatMap(([o, p]) => hullOf(o, p));
+  const shift = (x, y) => { for (const [, p] of ps) { p.x += x; p.y += y; } };
+  const resize = (k) => {
+    const b = box(all()), one = ps.length === 1 && ps[0][1], cx = one ? one.x : (b.x0 + b.x1) / 2, cy = one ? one.y : (b.y0 + b.y1) / 2;
+    for (const [, p] of ps) { p.x = cx + (p.x - cx) * k; p.y = cy + (p.y - cy) * k; p.w *= k; }
+  };
+  if (ps[0][1].zone === 'back') {
     for (let i = 0; i < 80; i++) {
       let far = BACK.r + 0.01, q = null;
-      for (const pt of hullOf(o, p)) { const d = Math.hypot(pt[0] - BACK.x, pt[1] - BACK.y); if (d > far) { far = d; q = pt; } }
+      for (const pt of all()) { const d = Math.hypot(pt[0] - BACK.x, pt[1] - BACK.y); if (d > far) { far = d; q = pt; } }
       if (!q) break;
       const k = (far - BACK.r) / far;
-      p.x -= (q[0] - BACK.x) * k; p.y -= (q[1] - BACK.y) * k;
-      if (i > 12) p.w *= 0.96;
+      shift(-(q[0] - BACK.x) * k, -(q[1] - BACK.y) * k);
+      if (i > 12) resize(0.96);
     }
-    return p;
+    return;
   }
-  let b = box(hullOf(o, p));
+  let b = box(all());
   const k = Math.min(1, FRAME.w / (b.x1 - b.x0), FRAME.h / (b.y1 - b.y0));
-  if (k < 1) { p.w *= k; b = box(hullOf(o, p)); }
-  p.x += Math.max(0, FRAME.x - b.x0) - Math.max(0, b.x1 - FRAME.x - FRAME.w);
-  p.y += Math.max(0, FRAME.y - b.y0) - Math.max(0, b.y1 - FRAME.y - FRAME.h);
-  return p;
+  if (k < 1) { resize(k); b = box(all()); }
+  shift(Math.max(0, FRAME.x - b.x0) - Math.max(0, b.x1 - FRAME.x - FRAME.w), Math.max(0, FRAME.y - b.y0) - Math.max(0, b.y1 - FRAME.y - FRAME.h));
+}
+const constrainUnit = (u) => constrain(u.map((o) => [o, o.p]));
+/* 選択枠。先頭の絵の向きに合わせて、組の全体を囲む */
+function frameOf(u, pad = 1) {
+  const r = u[0].p.r, c = Math.cos(r), s = Math.sin(r), b = box(u.flatMap((o) => hullOf(o)).map(([x, y]) => [x * c + y * s, y * c - x * s]));
+  const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2 + pad, hh = (b.y1 - b.y0) / 2 + pad;
+  const x = mx * c - my * s, y = mx * s + my * c;
+  return { x, y, r, hw, hh, pt: [x + hw * c - hh * s, y + hw * s + hh * c] };
+}
+/* from（操作前の位置）を、中心 f のまわりに k 倍、da 回転、(dx, dy) 移動した位置にする */
+function transform(u, from, f, { k = 1, da = 0, dx = 0, dy = 0 }) {
+  const c = Math.cos(da) * k, s = Math.sin(da) * k;
+  u.forEach((o, i) => {
+    const q = from[i], x = q.x - f.x, y = q.y - f.y;
+    Object.assign(o.p, { x: f.x + dx + x * c - y * s, y: f.y + dy + x * s + y * c, w: q.w * k, r: normAngle(q.r + da) });
+  });
+}
+const copyPs = (u) => u.map((o) => ({ ...o.p }));
+/* まだ位置のない部品（名前など）を、写真の中での向きのまま、組の外側に寄せて置く */
+function attach(ps, o) {
+  const b = box([...ps].flatMap(([q, p]) => hullOf(q, p))), bw = b.x1 - b.x0, bh = b.y1 - b.y0, src = masks.get(o.id).src;
+  const ref = src && [...ps].find(([q]) => q.asset === o.asset && masks.get(q.id).src), gap = bh * 0.05;
+  let w = Math.min(bw, bh * 0.28 * aspect(o)), side = [0, 1];
+  if (ref) {
+    const rs = masks.get(ref[0].id).src, dx = src.x - rs.x, dy = src.y - rs.y, h = src.w / aspect(o), rh = rs.w / aspect(ref[0]);
+    w = ref[1].w * src.w / rs.w;
+    side = Math.abs(dy) / (h + rh) >= Math.abs(dx) / (src.w + rs.w) ? [0, dy < 0 ? -1 : 1] : [dx < 0 ? -1 : 1, 0];
+  }
+  const h = w / aspect(o);
+  ps.set(o, { x: (b.x0 + b.x1) / 2 + side[0] * (bw / 2 + gap + w / 2), y: (b.y0 + b.y1) / 2 + side[1] * (bh / 2 + gap + h / 2), w, r: 0 });
+}
+/* 組の中の並びを、全体の幅を 1 とした値で返す。a は全体の縦横比 */
+function shapeOf(u) {
+  const placed = u.filter((o) => o.p), ps = new Map();
+  if (placed.length) {
+    const m = placed[0].p, c = Math.cos(m.r), s = Math.sin(m.r);
+    for (const o of placed) { const x = o.p.x - m.x, y = o.p.y - m.y; ps.set(o, { x: x * c + y * s, y: y * c - x * s, w: o.p.w, r: o.p.r - m.r }); }
+  } else ps.set(u.reduce((a, b) => (masks.get(b.id).src?.w || 0) / aspect(b) > (masks.get(a.id).src?.w || 0) / aspect(a) ? b : a), { x: 0, y: 0, w: 100, r: 0 });
+  for (const o of u) if (!ps.has(o)) attach(ps, o);
+  const b = box([...ps].flatMap(([o, p]) => hullOf(o, p))), W = b.x1 - b.x0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  return { u, a: W / (b.y1 - b.y0), hero: u.some((o) => o.hero), items: [...ps].map(([o, p]) => [o, { x: (p.x - cx) / W, y: (p.y - cy) / W, w: p.w / W, r: p.r }]) };
+}
+/* 組の全体を中心 (x, y)、幅 w、向き r に置いたときの [絵, 位置] */
+function putShape(shape, { x, y, w, r = 0, zone = 'main' }) {
+  const c = Math.cos(r) * w, s = Math.sin(r) * w;
+  return shape.items.map(([o, q]) => [o, { x: x + q.x * c - q.y * s, y: y + q.x * s + q.y * c, w: q.w * w, r: normAngle(q.r + r), zone }]);
 }
 const zoneAt = (p) => state.useBack && Math.hypot(p.x - BACK.x, p.y - BACK.y) < BACK.r + 8 ? 'back' : 'main';
 
-const fitMean = (list, cw, ch) => list.reduce((s, o) => { const a = Math.sqrt(aspect(o)); return s + Math.min(cw / a, ch * a); }, 0) / list.length;
+const fitMean = (list, cw, ch) => list.reduce((s, o) => { const a = Math.sqrt(o.a); return s + Math.min(cw / a, ch * a); }, 0) / list.length;
 /* 段ごとに区間を作り（blocks の部分は空ける）、絵が最も大きくなる段数と幅を探す */
 function gridSlots(list, area, blocks) {
   const n = list.length; let best = null;
@@ -870,10 +976,10 @@ const PRESETS = [
 ];
 /* プリセットの配置結果を Map(id -> p) で返す。マグ裏に置いたものは動かさない */
 function layout(presetId, seed) {
-  const def = PRESETS.find((p) => p.id === presetId), out = new Map();
-  const free = (o) => !(o.p && o.p.zone === 'back');
-  let list = imgs().filter(free);
-  const tx = texts().filter(free);
+  const def = PRESETS.find((p) => p.id === presetId), out = new Map(), done = [];
+  const units = unitsOf(state.objs).filter((u) => !u.some((o) => o.p?.zone === 'back')), hasImg = (u) => u.some((o) => o.kind === 'img');
+  let list = units.filter(hasImg).map(shapeOf);
+  const tx = units.filter((u) => !hasImg(u)).flat();
   const area = { ...FRAME }, blocks = [];
   if (tx.length) {
     const side = def.title === 'side', mid = def.title === 'center';
@@ -884,7 +990,7 @@ function layout(presetId, seed) {
     const cx = side ? area.x + 2 + wide / 2 : area.x + area.w / 2;
     let y = side || mid ? area.y + (area.h - total) / 2 : def.title === 'bottom' ? area.y + area.h - total : area.y;
     const y0 = y;
-    tx.forEach((o, i) => { out.set(o.id, { x: cx, y: y + hs[i] / 2, w: sizes[i], r: 0, zone: 'main' }); y += hs[i] + gap; });
+    tx.forEach((o, i) => { done.push([[o, { x: cx, y: y + hs[i] / 2, w: sizes[i], r: 0, zone: 'main' }]]); y += hs[i] + gap; });
     if (mid) blocks.push({ x: cx - wide / 2 - 4, y: y0 - 2, w: wide + 8, h: total + 4 });
     else if (side) { area.x += wide + 7; area.w -= wide + 7; }
     else { if (def.title === 'top') area.y += total + 3; area.h -= total + 3; }
@@ -893,11 +999,11 @@ function layout(presetId, seed) {
     const heroes = list.filter((o) => o.hero);
     list = list.filter((o) => !o.hero);
     if (heroes.length) {
-      const sum = heroes.reduce((s, o) => s + aspect(o), 0);
+      const sum = heroes.reduce((s, o) => s + o.a, 0);
       const h = Math.min(area.h * 0.92, area.w * (list.length ? 0.4 : 0.95) / sum), wide = h * sum;
       let x = area.x + (area.w - wide) / 2; const cy = area.y + area.h / 2;
       blocks.push({ x: x - 2, y: area.y, w: wide + 4, h: area.h });
-      for (const o of heroes) { const w = h * aspect(o); out.set(o.id, { x: x + w / 2, y: cy, w: w * 0.95, r: 0, zone: 'main' }); x += w; }
+      for (const o of heroes) { const w = h * o.a; done.push(putShape(o, { x: x + w / 2, y: cy, w: w * 0.95 })); x += w; }
     }
   }
   if (list.length) {
@@ -906,39 +1012,49 @@ function layout(presetId, seed) {
     const slots = def.id === 'stagger' ? staggerSlots(list, inner) : gridSlots(list, inner, blocks);
     const fill = def.id === 'scatter' ? 0.86 : 0.92;
     list.forEach((o, i) => {
-      const s = slots[i], p = { x: s.x, y: s.y, w: Math.min(s.cw * fill, s.ch * fill * aspect(o)), r: 0, zone: 'main' };
+      const s = slots[i], p = { x: s.x, y: s.y, w: Math.min(s.cw * fill, s.ch * fill * o.a), r: 0 };
       if (amp) p.y += amp * Math.sin((s.x - area.x) / area.w * Math.PI * 4);
       if (def.id === 'scatter') { p.r = (rand() - 0.5) * 0.42; p.x += (rand() - 0.5) * s.cw * 0.1; p.y += (rand() - 0.5) * s.ch * 0.12; }
-      out.set(o.id, p);
+      done.push(putShape(o, p));
     });
   }
-  for (const [id, p] of out) constrain(byId(id), p);
+  for (const ps of done) { constrain(ps); for (const [o, p] of ps) out.set(o.id, p); }
   return out;
 }
 function availablePresets() {
-  const hasText = texts().length > 0, hasHero = imgs().some((o) => o.hero), n = imgs().length;
+  const hasText = texts().length > 0, hasHero = imgs().some((o) => o.hero), n = unitsOf(imgs()).length;
   const list = PRESETS.filter((p) => (p.need !== 'text' || hasText) && (p.need !== 'hero' || hasHero));
   const first = hasHero ? 'hero' : hasText && n >= 10 ? 'center' : n >= 10 ? 'stagger' : 'grid';
   return list.sort((a, b) => (b.id === first) - (a.id === first));
 }
 function applyPreset(id) {
+  keepAuto();
   for (const [k, p] of layout(id, state.seed)) byId(k).p = p;
   state.preset = id; state.manual = false; selected = null;
 }
 /* あとから足した絵を置く。手で動かした後なら配置を保ち、いちばん空いている場所に入れる */
 function placeNew() {
-  const fresh = state.objs.filter((o) => !o.p);
+  const fresh = unitsOf(state.objs.filter((o) => !o.p));
   if (!fresh.length || !imgs().length) return;
   if (!state.objs.some((o) => o.p)) return applyPreset(availablePresets()[0].id);
   if (!state.manual && state.preset) return applyPreset(state.preset);
-  for (const o of fresh) {
+  for (const u of fresh) {
+    const shape = shapeOf(u), placed = u.filter((o) => o.p);
+    if (placed.length) {
+      // 置いてある絵に部品を足す。となりの絵に重なりにくいよう、元の大きさに近づける
+      const m = placed[0], q = shape.items.find(([o]) => o === m)[1], w = m.p.w / q.w, c = Math.cos(m.p.r) * w, s = Math.sin(m.p.r) * w, old = frameOf(placed, 0);
+      for (const [o, p] of putShape(shape, { x: m.p.x - q.x * c + q.y * s, y: m.p.y - q.x * s - q.y * c, w, r: m.p.r, zone: m.p.zone })) o.p ||= p;
+      const f = frameOf(u, 0);
+      transform(u, copyPs(u), f, { k: clamp(Math.min(old.hw / f.hw, old.hh / f.hh), 0.6, 1), dx: old.x - f.x, dy: old.y - f.y });
+      constrainUnit(u); continue;
+    }
     const others = state.objs.filter((q) => q.p && q.p.zone === 'main');
-    const hs = others.filter((q) => q.kind === 'img').map((q) => q.p.w / aspect(q)).sort((a, b) => a - b);
-    const base = o.kind === 'text' ? 12 : hs[hs.length >> 1] || 30;
+    const hs = unitsOf(others.filter((q) => q.kind === 'img')).filter((q) => q.every((o) => o.p)).map((q) => frameOf(q, 0).hh * 2).sort((a, b) => a - b);
+    const base = u.every((o) => o.kind === 'text') ? 12 : hs[hs.length >> 1] || 30;
     const boxes = others.map((q) => box(hullOf(q)));
     let best = null;
     for (const k of [1, 0.8, 0.6]) {
-      const h = base * k, w = Math.min(h * aspect(o), FRAME.w * 0.8), hh = w / aspect(o);
+      const h = base * k, w = Math.min(h * shape.a, FRAME.w * 0.8), hh = w / shape.a;
       for (let y = FRAME.y + hh / 2; y <= FRAME.y + FRAME.h - hh / 2 + 0.01; y += 3) for (let x = FRAME.x + w / 2; x <= FRAME.x + FRAME.w - w / 2 + 0.01; x += 3) {
         let hit = 0;
         for (const b of boxes) hit += Math.max(0, Math.min(b.x1, x + w / 2) - Math.max(b.x0, x - w / 2)) * Math.max(0, Math.min(b.y1, y + hh / 2) - Math.max(b.y0, y - hh / 2));
@@ -946,7 +1062,8 @@ function placeNew() {
         if (!best || cost < best.cost - 1e-9) best = { cost, x, y, w };
       }
     }
-    o.p = constrain(o, best ? { x: best.x, y: best.y, w: best.w, r: 0, zone: 'main' } : { x: FRAME.x + FRAME.w / 2, y: FRAME.y + FRAME.h / 2, w: 20, r: 0, zone: 'main' });
+    const ps = putShape(shape, best || { x: FRAME.x + FRAME.w / 2, y: FRAME.y + FRAME.h / 2, w: 20 });
+    constrain(ps); for (const [o, p] of ps) o.p = p;
   }
 }
 /* 絵の形や枚数が変わったとき、手で動かしていなければ全体を並べ直す */
@@ -963,6 +1080,34 @@ function overlaps(A, B) {
   }
   return true;
 }
+
+/* ===== 残した配置 ===== */
+const sameData = (data) => (l) => l.data === data;
+/* 手で動かした配置がおすすめなどで置き換わる前に、自動で残す */
+function keepAuto() {
+  if (!state.manual || !state.objs.some((o) => o.p)) return;
+  const data = snap();
+  if ([...state.layouts, ...state.autos].some(sameData(data))) return;
+  state.autos = [{ id: uid(), at: Date.now(), data }, ...state.autos].slice(0, 3);
+}
+const useLayout = (l) => change(() => { keepAuto(); loadSnap(l.data, true); selected = null; });
+const textViews = new Map();
+function textView({ text, font }) {
+  const key = font + text;
+  if (!textViews.has(key)) { const m = textMask(text, font); textViews.set(key, m && { w: m.w, h: m.h, view: maskCanvas(m) }); }
+  return textViews.get(key);
+}
+$('#saveLayout').onclick = () => {
+  if (state.layouts.some(sameData(snap()))) return toast('この配置は保存してあります');
+  $('#nameValue').value = `配置${state.layouts.length + 1}`; $('#nameDlg').returnValue = 'cancel'; $('#nameDlg').showModal();
+};
+$('#nameCancel').onclick = () => $('#nameDlg').close('cancel');
+$('#nameDlg').onclose = () => {
+  if ($('#nameDlg').returnValue !== 'ok') return;
+  const data = snap(), name = $('#nameValue').value.trim() || `配置${state.layouts.length + 1}`;
+  state.layouts.push({ id: uid(), name, data }); state.autos = state.autos.filter((l) => l.data !== data);
+  changed(); $('#mine').scrollLeft = 0; toast(`「${name}」を保存しました`);
+};
 
 /* ===== 用紙の表示 ===== */
 const stage = $('#stage'), sctx = stage.getContext('2d');
@@ -985,16 +1130,12 @@ function clampView() {
   $('#fit').hidden = view.z <= 1.01;
 }
 const toMm = (e) => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / scale(), (e.clientY - r.top - view.y) / scale()]; };
-function drawObj(ctx, o, p) {
-  const m = masks.get(o.id); if (!m || !p) return;
+function drawObj(ctx, o, p, m = masks.get(o.id)) {
+  if (!m || !p) return;
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
   const h = p.w * m.h / m.w; ctx.drawImage(m.view, -p.w / 2, -h / 2, p.w, h); ctx.restore();
 }
 function drawInfo(ctx) { for (const i of infoMarks()) { const c = maskCanvas(i.m); ctx.drawImage(c, i.x - i.w / 2, i.y - i.h / 2, i.w, i.h); freeCanvas(c); } }
-const corner = (o) => {
-  const m = masks.get(o.id), hw = o.p.w / 2 + 1, hh = o.p.w * m.h / m.w / 2 + 1, c = Math.cos(o.p.r), s = Math.sin(o.p.r);
-  return { hw, hh, pt: [o.p.x + hw * c - hh * s, o.p.y + hw * s + hh * c] };
-};
 function render() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 function paint() {
   queued = false;
@@ -1010,22 +1151,27 @@ function paint() {
   for (const o of state.objs) drawObj(c, o, o.p);
   const o = byId(selected);
   if (o && o.p) {
-    const { hw, hh } = corner(o), px = 1 / scale();
+    const u = unitOf(o), px = 1 / scale(), f = frameOf(u);
+    const outline = (q) => { c.save(); c.translate(q.x, q.y); c.rotate(q.r); c.strokeStyle = '#2f7de1'; c.lineWidth = 2 * px; c.strokeRect(-q.hw, -q.hh, q.hw * 2, q.hh * 2); };
     if (dragging) {
-      const b = box(hullOf(o)), out = zoneAt(o.p) === 'main' && (b.x0 < FRAME.x - 0.1 || b.x1 > FRAME.x + FRAME.w + 0.1 || b.y0 < FRAME.y - 0.1 || b.y1 > FRAME.y + FRAME.h + 0.1);
+      const b = box(u.flatMap((q) => hullOf(q))), out = zoneAt(f) === 'main' && (b.x0 < FRAME.x - 0.1 || b.x1 > FRAME.x + FRAME.w + 0.1 || b.y0 < FRAME.y - 0.1 || b.y1 > FRAME.y + FRAME.h + 0.1);
       if (out) { c.strokeStyle = '#c5281c'; c.lineWidth = 4 * px; c.strokeRect(LINE.x, LINE.y, LINE.w, LINE.h); }
     }
-    c.save(); c.translate(o.p.x, o.p.y); c.rotate(o.p.r);
-    c.strokeStyle = '#2f7de1'; c.lineWidth = 2 * px; c.strokeRect(-hw, -hh, hw * 2, hh * 2);
-    c.fillStyle = '#2f7de1'; c.beginPath(); c.arc(hw, hh, 9 * px, 0, 7); c.fill();
-    c.strokeStyle = '#fff'; c.lineWidth = 2 * px; c.stroke(); c.restore();
+    // 組の中で「直す」の対象になる絵は点線で示す
+    if (u.length > 1) { c.setLineDash([5 * px, 4 * px]); outline(frameOf([o], 0.4)); c.restore(); c.setLineDash([]); }
+    outline(f);
+    if (!pick) {
+      c.fillStyle = '#2f7de1'; c.beginPath(); c.arc(f.hw, f.hh, 9 * px, 0, 7); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 2 * px; c.stroke();
+    }
+    c.restore();
   }
 }
 function hit(pt) {
   const pad = 8 / scale(); let best = null, bd = Infinity;
   for (const o of state.objs) {
     if (!o.p || !masks.has(o.id)) continue;
-    const { hw, hh } = corner(o), c = Math.cos(-o.p.r), s = Math.sin(-o.p.r), dx = pt[0] - o.p.x, dy = pt[1] - o.p.y;
+    const { hw, hh, x: ox, y: oy } = frameOf([o]), c = Math.cos(-o.p.r), s = Math.sin(-o.p.r), dx = pt[0] - ox, dy = pt[1] - oy;
     const x = Math.abs(dx * c - dy * s) - hw, y = Math.abs(dx * s + dy * c) - hh, d = Math.max(x, y);
     if (d < pad && d < bd) { bd = d; best = o; }
   }
@@ -1034,28 +1180,32 @@ function hit(pt) {
 
 const pointers = new Map(); let gesture = null;
 const pair = () => { const [a, b] = [...pointers.values()]; return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) }; };
+const grab = (o) => { const u = unitOf(o), f = frameOf(u); return { o, u, f, from: copyPs(u) }; };
+const limitScale = (g, k) => clamp(k, 4 / (g.f.hw * 2 - 2), Math.max(1, FRAME.w / (g.f.hw * 2 - 2)));
+const snapTurn = (g, a) => snapAngle(g.from[0].r + a) - g.from[0].r;
 stage.addEventListener('pointerdown', (e) => {
   if (pointers.size >= 2) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* 合成イベントでは失敗してよい */ }
   pointers.set(e.pointerId, e);
   const pt = toMm(e), sel = byId(selected);
   if (pointers.size === 1) {
-    const before = snap();
-    if (sel && sel.p) {
-      const q = corner(sel).pt;
+    const before = snap(), o = hit(pt);
+    if (pick && o) { gesture = null; return finishPick(o); }
+    if (!pick && sel && sel.p) {
+      const g = grab(sel), q = g.f.pt;
       if (Math.hypot(q[0] - pt[0], q[1] - pt[1]) * scale() < 24) {
-        gesture = { type: 'handle', o: sel, before, w: sel.p.w, r: sel.p.r, d: Math.hypot(pt[0] - sel.p.x, pt[1] - sel.p.y), a: Math.atan2(pt[1] - sel.p.y, pt[0] - sel.p.x) };
+        gesture = { ...g, type: 'handle', before, d: Math.hypot(pt[0] - g.f.x, pt[1] - g.f.y), a: Math.atan2(pt[1] - g.f.y, pt[0] - g.f.x) };
         return;
       }
     }
-    const o = hit(pt);
-    gesture = o ? { type: 'move', o, before, dx: o.p.x - pt[0], dy: o.p.y - pt[1], sx: e.clientX, sy: e.clientY, moved: false }
+    gesture = o ? { ...grab(o), type: 'move', before, pt, sx: e.clientX, sy: e.clientY, moved: false }
       : { type: 'pan', before, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
     if (o && selected !== o.id) { selected = o.id; render(); renderPanel(); }
   } else {
-    const q = pair(), near = sel && sel.p && (gesture?.type === 'move' || gesture?.type === 'handle' || hit(toMm({ clientX: q.x, clientY: q.y })) === sel);
+    const q = pair(), over = hit(toMm({ clientX: q.x, clientY: q.y }));
+    const near = !pick && sel && sel.p && (gesture?.type === 'move' || gesture?.type === 'handle' || (over && unitOf(over).includes(sel)));
     const r = stage.getBoundingClientRect();
-    gesture = near ? { type: 'pinch', o: sel, before: gesture.before, q, p: { ...sel.p } }
+    gesture = near ? { ...grab(sel), type: 'pinch', before: gesture.before, q }
       : { type: 'zoom', before: gesture?.before, q, z: view.z, mx: (q.x - r.left - view.x) / scale(), my: (q.y - r.top - view.y) / scale(), moved: true };
   }
 });
@@ -1067,18 +1217,15 @@ stage.addEventListener('pointermove', (e) => {
     if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
     g.moved = true;
   }
-  if (g.type === 'move') { dragging = true; g.o.p.x = clamp(pt[0] + g.dx, 0, PAGE.w); g.o.p.y = clamp(pt[1] + g.dy, 0, PAGE.h); }
+  if (g.type === 'move') { dragging = true; transform(g.u, g.from, g.f, { dx: clamp(g.f.x + pt[0] - g.pt[0], 0, PAGE.w) - g.f.x, dy: clamp(g.f.y + pt[1] - g.pt[1], 0, PAGE.h) - g.f.y }); }
   else if (g.type === 'pan') { view.x = g.vx + e.clientX - g.sx; view.y = g.vy + e.clientY - g.sy; clampView(); }
   else if (g.type === 'handle') {
-    const p = g.o.p;
-    p.w = clamp(g.w * Math.hypot(pt[0] - p.x, pt[1] - p.y) / Math.max(1, g.d), 4, FRAME.w);
-    p.r = snapAngle(g.r + Math.atan2(pt[1] - p.y, pt[0] - p.x) - g.a);
+    transform(g.u, g.from, g.f, { k: limitScale(g, Math.hypot(pt[0] - g.f.x, pt[1] - g.f.y) / Math.max(1, g.d)), da: snapTurn(g, Math.atan2(pt[1] - g.f.y, pt[0] - g.f.x) - g.a) });
   } else if (pointers.size === 2) {
     const q = pair();
     if (g.type === 'pinch') {
       dragging = true;
-      g.o.p.w = clamp(g.p.w * q.d / g.q.d, 4, FRAME.w); g.o.p.r = snapAngle(g.p.r + q.a - g.q.a);
-      g.o.p.x = g.p.x + (q.x - g.q.x) / scale(); g.o.p.y = g.p.y + (q.y - g.q.y) / scale();
+      transform(g.u, g.from, g.f, { k: limitScale(g, q.d / g.q.d), da: snapTurn(g, q.a - g.q.a), dx: (q.x - g.q.x) / scale(), dy: (q.y - g.q.y) / scale() });
     } else {
       const r = stage.getBoundingClientRect();
       view.z = clamp(g.z * q.d / g.q.d, 1, 8);
@@ -1087,14 +1234,20 @@ stage.addEventListener('pointermove', (e) => {
   }
   render();
 });
-const snapAngle = (a) => { a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.05 ? 0 : a; };
+function normAngle(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+const snapAngle = (a) => { a = normAngle(a); return Math.abs(a) < 0.05 ? 0 : a; };
+/* 動かし終えた組を、表か裏のどちらかに収める */
+function settle(u) { const zone = zoneAt(frameOf(u)); for (const o of u) o.p.zone = zone; constrainUnit(u); }
 function endPointer(e) {
   if (!pointers.delete(e.pointerId) || !gesture) return;
   const g = gesture; gesture = null; dragging = false;
   // 2本指の片方だけ離したときに残りの指で絵が飛ばないよう、残りも無効にする
   pointers.clear();
-  if (g.o) { g.o.p.zone = zoneAt(g.o.p); constrain(g.o, g.o.p); if (g.before !== snap()) state.manual = true; record(g.before); }
-  else if (!g.moved && selected) { selected = null; renderPanel(); }
+  if (g.o) {
+    if (g.type !== 'move' || g.moved) settle(g.u);
+    if (g.before !== snap()) state.manual = true;
+    record(g.before);
+  } else if (!g.moved && selected && !pick) { selected = null; renderPanel(); }
   render();
 }
 stage.addEventListener('pointerup', endPointer);
@@ -1105,12 +1258,33 @@ stage.addEventListener('wheel', (e) => {
   view.z = clamp(view.z * Math.exp(-e.deltaY * 0.0015), 1, 8);
   view.x = e.clientX - r.left - mx * scale(); view.y = e.clientY - r.top - my * scale(); clampView(); render();
 }, { passive: false });
+/* 組にする相手や場所を交換する相手を、用紙の上で選んでもらう */
+let pick = null;   // {act: 'group' | 'swap', id}
+function setPick(act) { pick = act && { act, id: selected }; render(); renderPanel(); }
+function finishPick(o) {
+  const from = byId(pick.id), a = unitOf(from), b = unitOf(o), act = pick.act;
+  if (a.includes(o)) return toast('ほかの絵か文字をタップしてください');
+  if (act === 'group' && from.p.zone !== o.p.zone) return toast('表とマグ裏のものは1組にできません');
+  pick = null;
+  change(() => {
+    if (act === 'group') { const id = from.group || o.group || uid(); for (const q of [...a, ...b]) q.group = id; }
+    else {
+      const f = frameOf(a), g = frameOf(b);
+      transform(a, copyPs(a), f, { dx: g.x - f.x, dy: g.y - f.y }); transform(b, copyPs(b), g, { dx: f.x - g.x, dy: f.y - g.y });
+      settle(a); settle(b);
+    }
+    state.manual = true;
+  });
+  render(); renderPanel(); toast(act === 'group' ? '1組にしました。いっしょに動きます' : '場所を交換しました');
+}
 $('#fit').onclick = () => { view.z = 1; clampView(); render(); };
 new ResizeObserver(() => { sizeStage(); paint(); }).observe($('#stageWrap'));
 
 /* ===== 操作パネル ===== */
 function go(t) {
   if (t !== 'pics' && !imgs().length) return toast('先に絵を追加してください');
+  if (t === 'layout' && tab !== 'layout') $('#recommend').open = !state.manual && !state.layouts.length && !state.autos.length;
+  pick = null; sorting = false; lifted = null;
   tab = t; document.body.dataset.tab = t;
   if (t !== 'pics') placeNew();
   $$('nav button').forEach((b) => b.dataset.go === t ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -1119,53 +1293,132 @@ function go(t) {
 }
 $$('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
 
+/* 1組の番号。組が複数あるときに、どれとどれが組かを一覧で見分ける */
+const groupNo = () => new Map(unitsOf(state.objs).filter((u) => u.length > 1).map((u, i) => [u[0].group, i + 1]));
+let sorting = false, lifted = null, sortDrag = null;
 function renderGrid() {
-  const list = imgs();
-  $('#count').textContent = list.length ? `${list.length}枚` : '';
-  $('#empty').hidden = $('#picsFoot').hidden = false;
-  $('#empty').hidden = list.length > 0; $('#picsFoot').hidden = $('#reset').hidden = $('#gridNote').hidden = !list.length;
+  const list = imgs(), units = unitsOf(list), groups = groupNo();
+  if (list.length < 2) sorting = false;
+  $('#count').textContent = !list.length ? '' : units.length < list.length ? `${units.length}組（${list.length}個）` : `${list.length}枚`;
+  $('#empty').hidden = list.length > 0; $('#picsFoot').hidden = $('#reset').hidden = $('#gridHead').hidden = !list.length;
   $$('#howtoLink').forEach((a) => { a.hidden = !list.length; });
+  $('#gridNote').textContent = !sorting ? '絵をタップすると、切り取り・消しゴム・複製ができます。' : lifted ? '入れたい場所の絵をタップしてください。' : '動かす絵を指で引くか、絵をタップしてから入れたい場所をタップします。';
+  $('#sort').hidden = list.length < 2; $('#sort').textContent = sorting ? 'おわる' : '順番を入れかえる';
+  $('#grid').classList.toggle('sorting', sorting);
   $('#grid').replaceChildren(...list.map((o, i) => {
     const b = document.createElement('button'), m = masks.get(o.id), k = Math.min(1, 200 / Math.max(m.view.width, m.view.height)), c = newCanvas(m.view.width * k, m.view.height * k);
     c.getContext('2d').drawImage(m.view, 0, 0, c.width, c.height);
-    b.setAttribute('aria-label', `${i + 1}枚目の絵を直す`); b.onclick = () => openEditor(o);
+    b.dataset.id = o.id; b.setAttribute('aria-label', sorting ? `${i + 1}枚目の絵` : `${i + 1}枚目の絵を直す`);
+    if (sorting) b.setAttribute('aria-pressed', !!lifted && unitOf(byId(lifted)).includes(o));
+    b.onclick = () => sorting ? tapSort(o) : openEditor(o);
     const n = document.createElement('i'); n.textContent = i + 1; b.append(c, n);
-    if (o.hero) { const e = document.createElement('em'); e.textContent = '主役'; b.append(e); }
+    const tag = (text, cls) => { const e = document.createElement('em'); e.textContent = text; e.className = cls; b.append(e); };
+    if (o.hero) tag('主役', '');
+    if (groups.has(o.group)) tag(`組${groups.get(o.group)}`, 'grp');
     return b;
   }));
+}
+$('#sort').onclick = () => { sorting = !sorting; lifted = null; renderGrid(); };
+function tapSort(o) {
+  if (sortDrag?.moved) return;
+  if (!lifted) lifted = o.id; else { const from = byId(lifted); lifted = null; moveTo(from, o); }
+  renderGrid();
+}
+/* 組ごと動かす。後ろへ動かすときは相手の後、前へ動かすときは相手の前に入れる */
+function moveTo(from, to) {
+  const u = unitOf(from).filter((o) => o.kind === 'img'), list = imgs();
+  if (u.includes(to)) return;
+  const back = list.indexOf(from) < list.indexOf(to), rest = list.filter((o) => !u.includes(o)), t = unitOf(to).map((o) => rest.indexOf(o)).filter((i) => i >= 0);
+  change(() => {
+    rest.splice(back ? Math.max(...t) + 1 : Math.min(...t), 0, ...u);
+    state.objs = [...rest, ...texts()];
+    relayout();
+  });
+  if (state.manual) toast('番号を入れかえました。手で並べた配置はそのままです');
+}
+$('#grid').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button'); sortDrag = null;
+  if (!sorting || !b || !e.isPrimary) return;
+  sortDrag = { id: e.pointerId, b, x: e.clientX, y: e.clientY, top: $('#panel').scrollTop, moved: false };
+});
+addEventListener('pointermove', (e) => {
+  const g = sortDrag; if (!g || g.id !== e.pointerId || g.done) return;
+  if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
+  const panel = $('#panel'), r = panel.getBoundingClientRect();
+  g.moved = true; g.b.classList.add('drag');
+  if (e.clientY < r.top + 60) panel.scrollTop -= 10; else if (e.clientY > r.bottom - 110) panel.scrollTop += 10;
+  g.b.style.transform = `translate(${e.clientX - g.x}px, ${e.clientY - g.y + panel.scrollTop - g.top}px)`;
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('#grid button');
+  $$('#grid .over').forEach((q) => q.classList.remove('over')); over?.classList.add('over');
+});
+const endSort = (e) => {
+  const g = sortDrag; if (!g || g.id !== e.pointerId || g.done) return;
+  g.done = true; if (!g.moved) return;
+  const over = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('#grid button');
+  lifted = null;
+  if (over) moveTo(byId(g.b.dataset.id), byId(over.dataset.id));
+  renderGrid();
+};
+addEventListener('pointerup', endSort); addEventListener('pointercancel', endSort);
+
+/* 配置の見本。items は [絵, 位置, マスク] の並び */
+function thumb(items, name, mark, pressed, onclick) {
+  const b = document.createElement('button'), c = newCanvas(574, 199), x = c.getContext('2d'), k = c.width / LINE.w;
+  x.setTransform(k, 0, 0, k, -LINE.x * k, -LINE.y * k);
+  for (const [o, p, m] of items) drawObj(x, o, p, m);
+  const s = document.createElement('span'); s.append(name);
+  if (mark) { const e = document.createElement('em'); e.textContent = mark; s.append(e); }
+  b.append(c, s); b.setAttribute('aria-pressed', pressed); b.onclick = onclick;
+  return b;
+}
+function renderMine() {
+  const now = snap(), cards = [];
+  const card = (l, name, mark, list) => {
+    const items = JSON.parse(l.data).order.map((e) => [e, e.p, e.kind === 'text' ? textView(e) : masks.get(e.id)]).filter(([, , m]) => m);
+    const d = document.createElement('div'), del = document.createElement('button');
+    d.className = 'card'; del.className = 'link'; del.textContent = '消す'; del.setAttribute('aria-label', `${name}を消す`);
+    del.onclick = async () => { if (await ask(`「${name}」を消します。用紙の上の絵はそのままです。`, '消す')) { state[list] = state[list].filter((q) => q !== l); changed(); } };
+    d.append(thumb(items, name, mark, l.data === now, () => useLayout(l)), del); cards.push(d);
+  };
+  [...state.layouts].reverse().forEach((l) => card(l, l.name, '', 'layouts'));
+  state.autos.forEach((l) => { const d = new Date(l.at); card(l, `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, '自動で保存', 'autos'); });
+  $('#mine').replaceChildren(...cards); $('#mine').hidden = !cards.length;
 }
 function renderPanel() {
   if (tab === 'pics') return renderGrid();
   if (tab === 'layout') {
     const o = byId(selected);
-    $('#objTools').hidden = !o;
+    $('#objTools').hidden = !o || !!pick; $('#pickBox').hidden = !pick; $('#presetBox').hidden = !!pick;
+    if (pick) $('#pickText').textContent = pick.act === 'group' ? '1組にしたい絵か文字を、用紙の上でタップしてください。' : '場所を交換する絵か文字を、用紙の上でタップしてください。';
     if (o) {
-      const m = masks.get(o.id);
-      $('#objName').textContent = (o.kind === 'text' ? '文字' : `${imgs().indexOf(o) + 1}枚目の絵`) + `　実物で高さ約${Math.round(o.p.w * m.h / m.w / MUG_SCALE)}mm`;
+      const u = unitOf(o), one = u.length < 2, name = o.kind === 'text' ? '文字' : `${imgs().indexOf(o) + 1}枚目の絵`;
+      $('#objName').textContent = `${one ? name : `1組（${u.length}個）`}　実物で高さ約${Math.round(frameOf(u, 0).hh * 2 / MUG_SCALE)}mm`;
+      $('#objPart').hidden = one; $('#objPart').textContent = `点線の${name}を直せます。ほかを直すときは、用紙の上でタップします。`;
       $('#objEdit').textContent = o.kind === 'text' ? '文字を直す' : '絵を直す';
+      $('[data-obj="erase"]').hidden = o.kind === 'text';
+      $('[data-obj="group"]').textContent = one ? '1組にする' : '組に足す';
+      $('[data-obj="ungroup"]').hidden = one;
     }
     $('#useBack').checked = state.useBack;
-    const first = availablePresets()[0].id;
-    const scroll = $('#presets').scrollLeft;
-    $('#presets').replaceChildren(...availablePresets().map((d) => {
-      const b = document.createElement('button'), c = newCanvas(574, 199), x = c.getContext('2d'), k = c.width / LINE.w;
-      x.setTransform(k, 0, 0, k, -LINE.x * k, -LINE.y * k);
-      for (const [id, p] of layout(d.id, state.seed)) drawObj(x, byId(id), p);
-      const s = document.createElement('span'); s.append(d.name);
-      if (d.id === first) { const e = document.createElement('em'); e.textContent = 'おすすめ'; s.append(e); }
-      b.append(c, s); b.setAttribute('aria-pressed', state.preset === d.id);
-      b.onclick = () => change(() => applyPreset(d.id));
-      return b;
-    }));
-    $('#presets').scrollLeft = scroll;
+    renderMine();
+    if ($('#recommend').open) {
+      const first = availablePresets()[0].id, scroll = $('#presets').scrollLeft;
+      $('#presets').replaceChildren(...availablePresets().map((d) => thumb([...layout(d.id, state.seed)].map(([id, p]) => [byId(id), p]), d.name, d.id === first && 'おすすめ', !state.manual && state.preset === d.id, () => {
+        const kept = state.manual; change(() => applyPreset(d.id)); if (kept) toast('前の配置は「自分の配置」に残しました');
+      })));
+      $('#presets').scrollLeft = scroll;
+    }
   }
   if (tab === 'text') $('#textList').replaceChildren(...texts().map((o) => {
     const b = document.createElement('button'); b.textContent = o.text.replace(/\n/g, ' '); b.onclick = () => openText(o); return b;
   }));
   if (tab === 'done') renderChecks();
 }
+$('#recommend').ontoggle = () => renderPanel();
+$('#pickCancel').onclick = () => setPick(null);
 $('#deselect').onclick = () => { selected = null; render(); renderPanel(); };
 $('#shuffle').onclick = () => change(() => {
+  keepAuto(); state.manual = false;
   state.seed++;
   const rand = rng(state.seed * 31 + 7), list = imgs();
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
@@ -1182,22 +1435,29 @@ $$('[data-obj]').forEach((b) => {
   b.onclick = () => {
     const o = byId(selected); if (!o) return;
     const act = b.dataset.obj;
+    const u = unitOf(o);
     if (act === 'edit') return o.kind === 'text' ? openText(o) : openEditor(o);
+    if (act === 'erase') return openEditor(o, 'erase');
+    if (act === 'group' || act === 'swap') return state.objs.length > u.length ? setPick(act) : toast('ほかの絵か文字がありません');
+    if (act === 'copy') return duplicate(u, true);
+    if (act === 'delete') return askDrop(u, u.length > 1 ? `この組（${u.length}個）を消します。元に戻せません。` : '選んだものを消します。元に戻せません。');
     change(() => {
-      const p = o.p;
-      if (act === 'smaller') p.w = Math.max(4, p.w / 1.08);
-      if (act === 'bigger') p.w *= 1.08;
-      if (act === 'ccw') p.r = snapAngle(p.r - Math.PI / 36);
-      if (act === 'cw') p.r = snapAngle(p.r + Math.PI / 36);
-      if (act === 'straight') p.r = 0;
-      constrain(o, p); state.manual = true;
+      const f = frameOf(u, 0), from = copyPs(u), turn = (a) => transform(u, from, f, { da: snapAngle(from[0].r + a) - from[0].r });
+      if (act === 'smaller') transform(u, from, f, { k: Math.max(Math.min(1, 4 / (f.hw * 2)), 1 / 1.08) });
+      if (act === 'bigger') transform(u, from, f, { k: 1.08 });
+      if (act === 'ccw') turn(-Math.PI / 36);
+      if (act === 'cw') turn(Math.PI / 36);
+      if (act === 'straight') turn(-from[0].r);
+      if (act === 'ungroup') u.forEach((q) => { q.group = undefined; });
+      constrainUnit(u); state.manual = true;
     });
+    if (act === 'ungroup') toast('組をときました。1つずつ動かせます');
   };
 });
 $('#reset').onclick = async () => {
   if (!(await ask('読み込んだ絵と配置をすべて消します。元に戻せません。', 'すべて消す'))) return;
   for (const o of state.objs) { masks.delete(o.id); del('masks', o.id); if (o.asset) del('assets', o.asset); }
-  Object.assign(state, { objs: [], info: { o1: '', o2: '', o3: '', school: '', customer: '' }, useBack: false, preset: null, manual: false });
+  Object.assign(state, { objs: [], info: { o1: '', o2: '', o3: '', school: '', customer: '' }, useBack: false, preset: null, manual: false, layouts: [], autos: [] });
   undoStack.length = redoStack.length = 0; selected = null; syncInfo(); changed();
 };
 
@@ -1244,7 +1504,7 @@ $('#textDlg').onclose = () => {
     if (o) {
       const old = masks.get(o.id), h = o.p.w * old.h / old.w, rows = o.text.split('\n').length;
       o.text = text; o.font = font; makeTextMask(o);
-      o.p.w = h / rows * text.split('\n').length * aspect(o); constrain(o, o.p);
+      o.p.w = h / rows * text.split('\n').length * aspect(o); constrainUnit(unitOf(o));
       return;
     }
     const n = { id: uid(), kind: 'text', text, font, p: null };
@@ -1255,24 +1515,43 @@ $('#textDlg').onclose = () => {
 };
 
 /* ===== 絵の編集 ===== */
-const ed = { o: null, im: null, asset: null, crop: null, rot: 0, tilt: 0, erase: [], base: null, view: 'crop', pan: null, stroke: null, cursor: null, pre: null, preKey: '', mask: null, maskKey: '' };
+/* parts は1枚の写真から切り取る枠。crop と erase は選んでいる枠の値を読み書きする */
+const ed = {
+  o: null, im: null, asset: null, rot: 0, tilt: 0, parts: [{ crop: WHOLE, erase: [] }], cur: 0, removed: [],
+  base: null, view: 'crop', pan: null, stroke: null, cursor: null, pre: null, preKey: '', mask: null, maskKey: '',
+  get crop() { return this.parts[this.cur].crop; }, set crop(v) { this.parts[this.cur].crop = v; },
+  get erase() { return this.parts[this.cur].erase; }, set erase(v) { this.parts[this.cur].erase = v; },
+};
 const edCanvas = $('#edCanvas');
-async function openEditor(o) {
+async function openEditor(o, first = 'crop') {
   discardSwap();
   toast('絵を開いています', true);
   try { ed.im = await assetImage(o.asset); } catch { return toast('元の絵を開けませんでした'); }
   $('#toast').classList.remove('on');
-  loadEditor(o, o);
-  $('#edHero').checked = o.hero;
-  $('#editor').showModal(); setEdView('crop');
+  const same = unitOf(o).filter((q) => q.asset === o.asset && (q.rot || 0) === (o.rot || 0) && (q.tilt || 0) === (o.tilt || 0));
+  loadEditor(o, o, same.map((q) => ({ o: q, crop: { ...q.crop }, erase: [...(q.erase || [])], th: q.th, thick: q.thick, edge: q.edge })), same.indexOf(o));
+  $('#edHero').checked = unitOf(o).some((q) => q.hero); $('#edJoin').checked = true;
+  $('#editor').showModal(); setEdView(first);
 }
-function loadEditor(o, v) {
-  Object.assign(ed, { o, asset: v.asset, crop: { ...v.crop }, rot: v.rot || 0, tilt: v.tilt || 0, erase: [...(v.erase || [])], preKey: '', maskKey: '' });
-  $('#edTh').value = v.th; $('#edThick').value = v.thick; $('#edEdge').checked = v.edge; $('#edTilt').value = ed.tilt;
-  setBase(); resetPan();
+function loadEditor(o, v, parts, cur = 0) {
+  Object.assign(ed, { o, asset: v.asset, rot: v.rot || 0, tilt: v.tilt || 0, parts, cur, removed: [], preKey: '', maskKey: '' });
+  $('#edTilt').value = ed.tilt;
+  showPart();
 }
+/* つまみの値は枠ごとに持つ */
+const syncPart = () => Object.assign(ed.parts[ed.cur], { th: +$('#edTh').value, thick: +$('#edThick').value, edge: $('#edEdge').checked });
+function showPart() {
+  const p = ed.parts[ed.cur], many = ed.parts.length > 1;
+  $('#edTh').value = p.th; $('#edThick').value = p.thick; $('#edEdge').checked = p.edge;
+  $('#edParts').hidden = $('#edJoinRow').hidden = $('#edDrop').hidden = !many;
+  $('#edParts').replaceChildren(...ed.parts.map((_, i) => {
+    const b = document.createElement('button'); b.textContent = `${i + 1}か所目`; b.setAttribute('aria-pressed', i === ed.cur); b.onclick = () => selectPart(i); return b;
+  }));
+  setBase(); resetPan(); drawEditor();
+}
+function selectPart(i) { syncPart(); ed.cur = i; showPart(); }
 /* 傾きのつまみは、触り始めの範囲から毎回計算する（動かすたびに範囲がずれるのを防ぐ） */
-const setBase = () => { ed.base = { crop: { ...ed.crop }, rot: ed.rot, tilt: ed.tilt }; };
+const setBase = () => { ed.base = { crops: ed.parts.map((p) => ({ ...p.crop })), rot: ed.rot, tilt: ed.tilt }; };
 const resetPan = () => { ed.pan = { z: 1, x: 0, y: 0 }; ed.stroke = ed.cursor = null; };
 function setEdView(v) {
   ed.view = v; ed.stroke = ed.cursor = null;
@@ -1321,7 +1600,15 @@ function paintEditor() {
   if (ed.view === 'crop') {
     c.save(); useImageSpace(c, R.g, R.x, R.y, R.k); c.fillStyle = '#fff'; c.fillRect(0, 0, R.g.W, R.g.H); c.drawImage(ed.im, 0, 0); c.restore();
     const x = R.x + ed.crop.x * R.w, y = R.y + ed.crop.y * R.h, w = ed.crop.w * R.w, h = ed.crop.h * R.h;
-    c.fillStyle = 'rgba(15,45,37,.66)'; c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.rect(x, y, w, h); c.fill('evenodd');
+    c.fillStyle = 'rgba(15,45,37,.66)'; c.fillRect(R.x, R.y, R.w, R.h);
+    const rects = ed.parts.map(({ crop: q }) => [R.x + q.x * R.w, R.y + q.y * R.h, q.w * R.w, q.h * R.h]);
+    c.save(); c.beginPath(); rects.forEach((q) => c.rect(...q)); c.clip();
+    useImageSpace(c, R.g, R.x, R.y, R.k); c.fillStyle = '#fff'; c.fillRect(0, 0, R.g.W, R.g.H); c.drawImage(ed.im, 0, 0); c.restore();
+    if (rects.length > 1) rects.forEach((q, i) => {
+      if (i !== ed.cur) { c.strokeStyle = '#1d1d1b'; c.lineWidth = 4; c.strokeRect(...q); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(...q); }
+      c.fillStyle = i === ed.cur ? '#ffd23e' : '#fff'; c.fillRect(q[0] + q[2] / 2 - 11, q[1] - 11, 22, 22);
+      c.fillStyle = '#1d1d1b'; c.font = '700 14px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, q[0] + q[2] / 2, q[1] + 1);
+    });
     c.strokeStyle = '#ffd23e'; c.lineWidth = 2; c.strokeRect(x, y, w, h);
     for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { c.beginPath(); c.arc(px, py, 10, 0, 7); c.fillStyle = '#ffd23e'; c.fill(); c.strokeStyle = '#1d1d1b'; c.stroke(); }
     return;
@@ -1354,22 +1641,39 @@ function paintEditor() {
 
 $$('[data-turn]').forEach((b) => {
   b.onclick = () => {
-    const n = +b.dataset.turn, c = ed.crop;
-    ed.crop = n === 1 ? { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w } : { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w };
+    const n = +b.dataset.turn;
+    for (const p of ed.parts) { const c = p.crop; p.crop = n === 1 ? { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w } : { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w }; }
     ed.rot = (ed.rot + n) % 4; setBase(); resetPan(); drawEditor();
   };
 });
 $('#edTilt').addEventListener('input', (e) => {
-  const b = ed.base, c = b.crop, g = geom(ed.im, b);
+  const b = ed.base, g = geom(ed.im, b);
   ed.tilt = +e.target.value;
-  if (!isWhole(c)) {
-    const n = geom(ed.im, ed), [x, y] = toBox(n, ...toImage(g, (c.x + c.w / 2) * g.w, (c.y + c.h / 2) * g.h));
+  const n = geom(ed.im, ed);
+  for (const [i, c] of b.crops.entries()) if (!isWhole(c)) {
+    const [x, y] = toBox(n, ...toImage(g, (c.x + c.w / 2) * g.w, (c.y + c.h / 2) * g.h));
     const w = Math.min(1, c.w * g.w / n.w), h = Math.min(1, c.h * g.h / n.h);
-    ed.crop = { x: clamp(x / n.w - w / 2, 0, 1 - w), y: clamp(y / n.h - h / 2, 0, 1 - h), w, h };
+    ed.parts[i].crop = { x: clamp(x / n.w - w / 2, 0, 1 - w), y: clamp(y / n.h - h / 2, 0, 1 - h), w, h };
   }
   resetPan(); drawEditor();
 });
-$('#edWhole').onclick = () => { ed.crop = { ...WHOLE }; ed.tilt = 0; $('#edTilt').value = 0; setBase(); resetPan(); drawEditor(); };
+$('#edWhole').onclick = () => { ed.crop = { ...WHOLE }; if (ed.parts.length === 1) ed.tilt = $('#edTilt').value = 0; setBase(); resetPan(); drawEditor(); };
+$('#edAdd').onclick = () => {
+  if (isWhole(ed.crop)) return toast('先に、黄色い枠を1か所目（顔など）に合わせてください');
+  syncPart();
+  // 切り取っていない側でいちばん広い所を枠にする。余白は後で自動で除くため、名前がたいてい入る
+  const b = box(ed.parts.flatMap(({ crop: q }) => [[q.x, q.y], [q.x + q.w, q.y + q.h]])), m = 0.01;
+  const crop = [
+    { x: 0, y: b.y1 + m, w: 1, h: 1 - b.y1 - m }, { x: 0, y: 0, w: 1, h: b.y0 - m },
+    { x: 0, y: 0, w: b.x0 - m, h: 1 }, { x: b.x1 + m, y: 0, w: 1 - b.x1 - m, h: 1 },
+  ].filter((q) => q.w > 0.08 && q.h > 0.08).sort((p, q) => q.w * q.h - p.w * p.h)[0] || { x: 0.3, y: 0.4, w: 0.4, h: 0.2 };
+  ed.parts.push({ ...ed.parts[ed.cur], o: null, crop, erase: [...ed.erase] });
+  ed.cur = ed.parts.length - 1; showPart(); toast(`${ed.parts.length}か所目の枠を、名前などに合わせてください`);
+};
+$('#edDrop').onclick = () => {
+  const [p] = ed.parts.splice(ed.cur, 1); if (p.o) ed.removed.push(p.o);
+  ed.cur = Math.max(0, ed.cur - 1); showPart();
+};
 $('#edUnerase').onclick = () => { ed.erase.pop(); drawEditor(); };
 $('#edUneraseAll').onclick = () => { ed.erase = []; drawEditor(); };
 
@@ -1404,7 +1708,12 @@ edCanvas.addEventListener('pointerdown', (e) => {
   const inX = x > c.x - 28 / R.w && x < c.x + c.w + 28 / R.w, inY = y > c.y - 28 / R.h && y < c.y + c.h + 28 / R.h;
   const pick = (v, a, b, size) => near(v, a, size) || near(v, b, size) ? (Math.abs(v - a) < Math.abs(v - b) ? -1 : 1) : 0;
   const sx = inX && inY ? pick(x, c.x, c.x + c.w, R.w) : 0, sy = inX && inY ? pick(y, c.y, c.y + c.h, R.h) : 0;
-  if (!inX || !inY) return;
+  // 選んでいる枠の外で、ほかの枠の中に触れたら、その枠に切り替える
+  if (!inX || !inY || (!sx && !sy && !(x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h))) {
+    const i = ed.parts.findIndex(({ crop: q }) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
+    if (i >= 0 && i !== ed.cur) selectPart(i);
+    return;
+  }
   edDrag = { id: e.pointerId, x, y, sx, sy, c: { ...c } };
 });
 edCanvas.addEventListener('pointermove', (e) => {
@@ -1454,7 +1763,7 @@ $('#fileSwap').onchange = async (e) => {
   if (!$('#editor').open || ed.o !== o) return dropAsset(asset);
   const old = ed.asset;
   ed.im = im;
-  loadEditor(o, { asset, crop: WHOLE, th: 0, thick: 0, edge: looksShadowed(im) });
+  loadEditor(o, { asset }, [{ o, crop: { ...WHOLE }, erase: [], th: 0, thick: 0, edge: looksShadowed(im) }]);
   dropAsset(old); setEdView('crop'); toast('差し替えました。「決定」で確定します');
 };
 /* 「やめる」や戻る操作で閉じたとき、確定していない差し替え画像を消す */
@@ -1465,41 +1774,79 @@ function discardSwap() {
 // close イベントは遅れて届くことがあるため、別の絵を開いた後なら何もしない
 $('#editor').onclose = () => { if (!$('#editor').open) discardSwap(); };
 $('#edCancel').onclick = () => $('#editor').close();
-$('#edSave').onclick = async () => {
-  const o = ed.o, prev = { ...o }, oldH = o.p && o.p.w / aspect(o);
-  Object.assign(o, edParams());
-  if (!(await buildMask(o, ed.im))) { Object.assign(o, prev); return toast('線が見つかりません。範囲か濃さを変えてください'); }
-  if (prev.asset !== o.asset) dropAsset(prev.asset);
-  o.hero = $('#edHero').checked;
-  if (o.p) { o.p.w = oldH * aspect(o); constrain(o, o.p); }
+async function saveEditor() {
+  syncPart();
+  const { parts, removed, o: src } = ed, many = parts.length > 1, built = [];
+  for (const [i, p] of parts.entries()) {
+    const v = { asset: ed.asset, rot: ed.rot, tilt: ed.tilt, crop: { ...p.crop }, erase: [...p.erase], th: p.th, thick: p.thick, edge: p.edge };
+    const m = await makeMask(v, ed.im);
+    if (!m) { ed.cur = i; showPart(); toast(`${many ? `${i + 1}か所目の` : ''}線が見つかりません。範囲か濃さを変えてください`); return null; }
+    built.push([p, v, m]);
+  }
+  const hero = $('#edHero').checked, join = $('#edJoin').checked, group = join ? src.group || uid() : undefined;
+  const old = new Set(), made = [];
+  let at = state.objs.indexOf(parts.find((p) => p.o)?.o ?? src);
+  for (const [i, [p, v, m]] of built.entries()) {
+    let o = p.o;
+    const h = o?.p && o.p.w / aspect(o);
+    if (o) { old.add(o.asset); Object.assign(o, v); at = state.objs.indexOf(o); }
+    else { o = { id: uid(), kind: 'img', ...v, p: null }; state.objs.splice(++at, 0, o); }
+    await keepMask(o.id, m);
+    if (many) o.group = group;
+    o.hero = hero && (!many || (join ? i === 0 : i === ed.cur));
+    if (h) o.p.w = h * aspect(o);
+    made.push(o);
+  }
+  dropObjs(removed);
+  old.forEach(dropAsset);
+  // 自動で並べている間は、顔と名前の並びも写真の位置から決め直す
+  if (many && join && !state.manual && unitOf(made[0]).every((o) => made.includes(o))) made.forEach((o) => { o.p = null; });
+  if (state.objs.some((o) => o.p)) placeNew();
+  for (const u of unitsOf(made)) if (u.every((o) => o.p)) constrainUnit(u);
   relayout();
   $('#editor').close(); changed();
+  return made;
+}
+$('#edSave').onclick = async () => {
+  const n = ed.parts.length, had = ed.parts.filter((p) => p.o).length;
+  if (await saveEditor() && n > had) toast($('#edJoin').checked ? `${n}か所を切り取り、1組にしました` : `${n}か所を別々の絵にしました`);
 };
-$('#edSplit').onclick = async () => {
-  const src = ed.o, n = { ...src, ...edParams(), id: uid(), hero: false, p: null };
-  if (!(await buildMask(n, ed.im))) return toast('線が見つかりません。範囲を変えてください');
-  state.objs.splice(state.objs.indexOf(src) + 1, 0, n);
-  if (src.p) placeNew();
-  changed(); toast(`別の絵として追加しました（全部で${imgs().length}枚）`);
-};
-$('#edDelete').onclick = async () => {
-  const o = ed.o;
-  if (!(await ask('この絵を消します。元に戻せません。', '消す'))) return;
-  state.objs = state.objs.filter((q) => q !== o); masks.delete(o.id); del('masks', o.id);
-  dropAsset(o.asset);
-  if (selected === o.id) selected = null;
-  relayout();
-  $('#editor').close();
+/* 絵を取り除く。使わなくなった元画像も消す */
+function dropObjs(list) {
+  if (!list.length) return;
+  state.objs = state.objs.filter((q) => !list.includes(q));
+  for (const o of list) { masks.delete(o.id); if (o.kind === 'img') { del('masks', o.id); dropAsset(o.asset); } if (selected === o.id) selected = null; }
+}
+async function askDrop(list, text) {
+  if (!(await ask(text, '消す'))) return;
+  $('#editor').close(); dropObjs(list); relayout();
   if (!imgs().length) go('pics');
   changed();
+}
+$('#edDelete').onclick = () => {
+  const list = [...ed.parts.map((p) => p.o), ...ed.removed].filter(Boolean);
+  askDrop(list, list.length > 1 ? `この写真から切り取った${list.length}つをすべて消します。元に戻せません。` : 'この絵を消します。元に戻せません。');
 };
+async function duplicate(u, place) {
+  const group = u.length > 1 ? uid() : undefined, made = [];
+  for (const o of u) {
+    const n = { ...JSON.parse(JSON.stringify(o)), id: uid(), group, hero: false };
+    if (o.kind === 'text') makeTextMask(n); else await keepMask(n.id, masks.get(o.id));
+    if (place) { n.p.x += 8; n.p.y += 6; } else n.p = null;
+    made.push(n);
+  }
+  state.objs.splice(state.objs.indexOf(u[u.length - 1]) + 1, 0, ...made);
+  if (place) { constrainUnit(made); state.manual = true; selected = made[0].id; } else if (state.objs.some((o) => o.p)) placeNew();
+  changed(); toast('複製しました');
+}
+$('#edDup').onclick = async () => { const made = await saveEditor(); if (made) duplicate(unitOf(made[0])); };
 
 /* ===== しあげ ===== */
 function renderChecks() {
-  const list = [], n = imgs().length, placed = state.objs.filter((o) => o.p);
-  list.push([false, `絵は${n}枚です。全員分そろっているか確かめてください`]);
+  const list = [], n = imgs().length, units = unitsOf(imgs()).length, placed = state.objs.filter((o) => o.p);
+  list.push([false, `絵は${units < n ? `${units}組（${n}個）` : `${n}枚`}です。全員分そろっているか確かめてください`]);
   const hulls = placed.map((o) => hullOf(o)); let pairs = 0;
-  for (let i = 0; i < hulls.length; i++) for (let j = i + 1; j < hulls.length; j++) if (overlaps(hulls[i], hulls[j])) pairs++;
+  for (let i = 0; i < hulls.length; i++) for (let j = i + 1; j < hulls.length; j++) if (!(placed[i].group && placed[i].group === placed[j].group) && overlaps(hulls[i], hulls[j])) pairs++;
   list.push(pairs ? [true, `重なっていそうな所が${pairs}か所あります`] : [false, '絵と文字は重なっていません']);
   const dense = imgs().map((o, i) => masks.get(o.id).ink > 0.5 ? i + 1 : 0).filter(Boolean);
   if (dense.length) list.push([true, `${dense.join('、')}枚目は黒い部分が多く、顔がつぶれるおそれがあります`]);

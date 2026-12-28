@@ -1,4 +1,4 @@
-const CACHE = 'yosegaki-7a218c9758e0';
+const CACHE = 'yosegaki-890ead5fb65a';
 const FILES = ['./', 'index.html', 'howto.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
